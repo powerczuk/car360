@@ -1,0 +1,6 @@
+:80 {
+  encode gzip
+  reverse_proxy /api/* api:3001
+  reverse_proxy /outputs/* api:3001
+  reverse_proxy * web:3000
+}

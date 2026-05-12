@@ -1,0 +1,25 @@
+{
+  "name": "car360-mvp",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Car 360° turntable video generator MVP — 4 photos in, MP4 + GLB out.",
+  "packageManager": "pnpm@9.12.0",
+  "engines": {
+    "node": ">=22.0.0",
+    "pnpm": ">=9.0.0"
+  },
+  "scripts": {
+    "dev:api": "pnpm --filter @car360/api dev",
+    "dev:web": "pnpm --filter @car360/web dev",
+    "build": "pnpm -r build",
+    "build:api": "pnpm --filter @car360/api build",
+    "build:web": "pnpm --filter @car360/web build",
+    "lint": "pnpm -r lint",
+    "typecheck": "pnpm -r typecheck",
+    "postinstall": "pnpm --filter @car360/api postinstall || true"
+  },
+  "devDependencies": {
+    "typescript": "5.6.3",
+    "prettier": "3.3.3"
+  }
+}

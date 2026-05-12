@@ -1,0 +1,25 @@
+# RunPod MVP override: adds Caddy as a reverse proxy for the web and api containers.
+# It exposes everything on port 80, making it simple to map in RunPod's interface.
+#
+# Usage:
+#   docker compose -f docker-compose.yml -f docker-compose.gpu.yml -f docker-compose.runpod.yml up -d --build
+
+services:
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      api:
+        condition: service_started
+      web:
+        condition: service_started
+
+volumes:
+  caddy_data:
+  caddy_config:

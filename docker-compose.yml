@@ -1,0 +1,83 @@
+# car360 base compose: redis + api server + worker (stub mode) + web.
+# This file runs end-to-end on any machine WITHOUT a GPU.
+#
+# For GPU deployment, layer the override:
+#   docker compose -f docker-compose.yml -f docker-compose.gpu.yml up
+
+services:
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  api:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    environment:
+      - PORT=3001
+      - DATA_DIR=/data
+      - SQLITE_PATH=/data/jobs.db
+      - LOG_LEVEL=info
+      - REDIS_URL=redis://redis:6379
+      - STUB_PIPELINE=true
+      - WORKER_CONCURRENCY=1
+      - JOB_TIMEOUT_MS=900000
+      - RETENTION_DAYS=7
+      - CLEANUP_INTERVAL_MS=21600000
+    volumes:
+      - ./data:/data
+    ports:
+      - '3001:3001'
+    depends_on:
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - >-
+          node -e "fetch('http://127.0.0.1:3001/healthz').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+  worker:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    command: ['node', 'dist/worker.js']
+    environment:
+      - DATA_DIR=/data
+      - SQLITE_PATH=/data/jobs.db
+      - LOG_LEVEL=info
+      - REDIS_URL=redis://redis:6379
+      - STUB_PIPELINE=true
+      - WORKER_CONCURRENCY=1
+      - JOB_TIMEOUT_MS=900000
+    volumes:
+      - ./data:/data
+    depends_on:
+      redis:
+        condition: service_healthy
+      api:
+        condition: service_started
+
+  web:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+      args:
+        NEXT_PUBLIC_API_URL: http://localhost:3001
+        NEXT_PUBLIC_ENABLE_GLB_PREVIEW: 'false'
+    ports:
+      - '3000:3000'
+    depends_on:
+      api:
+        condition: service_started
+
+volumes:
+  redis-data:

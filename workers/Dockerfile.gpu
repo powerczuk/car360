@@ -1,0 +1,62 @@
+# car360 GPU worker image.
+# Combines: NVIDIA CUDA runtime + Python 3.11 + Blender 4.3 + Node 22.
+# This image is large (~6-8 GB); it stays on the GPU host long-term.
+#
+# Build:
+#   docker build -f workers/Dockerfile.gpu -t car360-worker-gpu .
+
+FROM nvidia/cuda:12.4.0-runtime-ubuntu22.04
+
+ENV DEBIAN_FRONTEND=noninteractive
+ENV PYTHONUNBUFFERED=1
+
+# System deps: Python, Blender, FFmpeg, Node toolchain.
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    ca-certificates curl wget xz-utils git build-essential \
+    libgl1 libegl1 libxi6 libxrandr2 libxinerama1 libxcursor1 libsm6 \
+    libxkbcommon0 libxxf86vm1 libxfixes3 \
+    python3.11 python3.11-venv python3-pip \
+    ffmpeg \
+ && rm -rf /var/lib/apt/lists/*
+
+# Node 22
+RUN curl -fsSL https://deb.nodesource.com/setup_22.x | bash - \
+ && apt-get update && apt-get install -y --no-install-recommends nodejs \
+ && rm -rf /var/lib/apt/lists/* \
+ && npm install -g corepack@latest && corepack enable
+
+# Blender 4.3 portable
+ENV BLENDER_VERSION=4.3.2
+RUN wget -q https://download.blender.org/release/Blender4.3/blender-${BLENDER_VERSION}-linux-x64.tar.xz -O /tmp/blender.tar.xz \
+ && tar -xf /tmp/blender.tar.xz -C /opt/ \
+ && rm /tmp/blender.tar.xz \
+ && ln -s /opt/blender-${BLENDER_VERSION}-linux-x64/blender /usr/local/bin/blender
+
+# Python env for ML workers
+RUN python3.11 -m venv /opt/ml-venv
+ENV PATH="/opt/ml-venv/bin:$PATH"
+
+COPY workers/birefnet/requirements.txt /tmp/birefnet-req.txt
+COPY workers/hunyuan3d/requirements.txt /tmp/hunyuan-req.txt
+RUN pip install --no-cache-dir --upgrade pip \
+ && pip install --no-cache-dir -r /tmp/birefnet-req.txt \
+ && pip install --no-cache-dir -r /tmp/hunyuan-req.txt
+# Hunyuan3D source pkg (hy3dgen) is not on PyPI; install on first run from
+# the runtime: see workers/hunyuan3d/README.md.
+
+# Node app (worker only — the API container is a separate image)
+WORKDIR /app
+COPY package.json pnpm-workspace.yaml pnpm-lock.yaml ./
+COPY tsconfig.base.json ./
+COPY apps/api/package.json ./apps/api/
+RUN --mount=type=cache,id=pnpm,target=/root/.local/share/pnpm/store \
+    pnpm install --filter @car360/api --frozen-lockfile=false --prod=false --ignore-scripts
+COPY apps/api ./apps/api
+WORKDIR /app/apps/api
+RUN pnpm build
+
+ENV STUB_PIPELINE=false
+ENV DATA_DIR=/data
+ENV SQLITE_PATH=/data/jobs.db
+
+CMD ["node", "dist/worker.js"]

@@ -1,0 +1,45 @@
+# GPU override: redefines the worker service to run the real ML pipeline.
+# This file ONLY replaces `worker` -- redis/api/web stay as defined in
+# docker-compose.yml. Use this on a GPU host (RTX 4090 or similar):
+#
+#   docker compose -f docker-compose.yml -f docker-compose.gpu.yml up worker
+#
+# Typical topology: api/redis/web on a small VPS, worker on a GPU box; the
+# worker connects back via a private network (Tailscale, WireGuard) by
+# overriding REDIS_URL.
+
+services:
+  worker:
+    image: car360-worker-gpu
+    build:
+      context: .
+      dockerfile: workers/Dockerfile.gpu
+    command: ['node', 'dist/worker.js']
+    environment:
+      - DATA_DIR=/data
+      - SQLITE_PATH=/data/jobs.db
+      - LOG_LEVEL=info
+      # Point this at the API host (e.g. tailscale:6379) when api/redis live
+      # on a different machine. Local default below works only for compose-up
+      # on the same host.
+      - REDIS_URL=${REDIS_URL:-redis://redis:6379}
+      - STUB_PIPELINE=false
+      - WORKER_CONCURRENCY=1
+      - JOB_TIMEOUT_MS=900000
+      - BIREFNET_SCRIPT=/workers/birefnet/infer.py
+      - HUNYUAN_SCRIPT=/workers/hunyuan3d/infer.py
+      - BLENDER_SCRIPT=/workers/blender/render_orbit.py
+    volumes:
+      - ./data:/data
+      - ./workers:/workers
+      # Model weights live outside the image (too big). Pre-download with
+      # `huggingface-cli download` into ./models before bringing the worker up.
+      - ./models:/models
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]
+    restart: unless-stopped

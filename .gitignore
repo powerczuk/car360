@@ -1,0 +1,49 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# Build artifacts
+dist/
+.next/
+out/
+*.tsbuildinfo
+
+# Data and runtime state
+data/
+*.db
+*.db-journal
+*.db-shm
+*.db-wal
+dump.rdb
+
+# Logs
+*.log
+logs/
+
+# Environment
+.env
+.env.local
+.env.*.local
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Editor
+.vscode/
+.idea/
+*.swp
+*~
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+venv/
+
+# Generated samples (kept in repo as binaries, but local regenerations ignored)
+apps/api/assets/*.tmp.mp4
+
+# Test outputs
+coverage/

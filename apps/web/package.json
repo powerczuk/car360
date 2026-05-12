@@ -1,0 +1,30 @@
+{
+  "name": "@car360/web",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev -p 3000",
+    "build": "next build",
+    "start": "next start -p 3000",
+    "lint": "next lint --dir app --dir components --dir lib",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "next": "15.0.4",
+    "react": "19.0.0",
+    "react-dom": "19.0.0",
+    "react-dropzone": "14.3.5"
+  },
+  "devDependencies": {
+    "@types/node": "22.10.1",
+    "@types/react": "19.0.1",
+    "@types/react-dom": "19.0.2",
+    "autoprefixer": "10.4.20",
+    "eslint": "9.16.0",
+    "eslint-config-next": "15.0.4",
+    "postcss": "8.5.0",
+    "tailwindcss": "4.0.0-beta.7",
+    "@tailwindcss/postcss": "4.0.0-beta.7",
+    "typescript": "5.6.3"
+  }
+}

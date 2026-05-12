@@ -1,0 +1,13 @@
+# Pinned for Hunyuan3D 2.1. Install Tencent/Hunyuan3D-2 from source for the
+# `hy3dgen` package; pip alone won't pull it.
+torch==2.4.1
+torchvision==0.19.1
+diffusers==0.31.0
+transformers==4.45.2
+huggingface-hub==0.25.1
+accelerate==1.0.1
+einops==0.8.0
+numpy==1.26.4
+trimesh==4.5.2
+pygltflib==1.16.2
+Pillow==10.4.0
